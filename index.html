@@ -403,33 +403,63 @@
         </script>        
     </body>
 </html>
-// Automatically track the mobile phone's GPS position in real-time
-map.locate({setView: true, watch: true, maxZoom: 16});
 
-function onLocationFound(e) {
-    var radius = e.accuracy / 2;
-
-    // Clear old tracking markers so the map stays clean
-    if (window.currentLocationMarker) {
-        map.removeLayer(window.currentLocationMarker);
-        map.removeLayer(window.currentLocationCircle);
+window.addEventListener('load', function() {
+    // Detect the QGIS Leaflet map instance automatically
+    var targetMap = typeof map !== 'undefined' ? map : null;
+    
+    if (!targetMap) {
+        // Fallback search if variable name is different
+        for (var key in window) {
+            if (window[key] instanceof L.Map) {
+                targetMap = window[key];
+                break;
+            }
+        }
     }
 
-    // Add a marker and a blue accuracy circle at your current location
-    window.currentLocationMarker = L.marker(e.latlng).addTo(map)
-        .bindPopup("You are within " + radius.toFixed(0) + " meters of this point").openPopup();
-    
-    window.currentLocationCircle = L.circle(e.latlng, radius).addTo(map);
-}
+    if (targetMap) {
+        // Activate real-time high-accuracy mobile tracking
+        targetMap.locate({
+            setView: true, 
+            watch: true, 
+            maxZoom: 16,
+            enableHighAccuracy: true
+        });
 
-map.on('locationfound', onLocationFound);
+        var currentMarker = null;
+        var currentCircle = null;
 
-function onLocationError(e) {
-    alert("GPS Access Denied: " + e.message);
-}
+        targetMap.on('locationfound', function(e) {
+            var radius = e.accuracy / 2;
 
-map.on('locationerror', onLocationError);
+            // Clear previous positions cleanly
+            if (currentMarker) targetMap.removeLayer(currentMarker);
+            if (currentCircle) targetMap.removeLayer(currentCircle);
 
-</script>
-</body>
-</html>
+            // Pulse point marker for user location
+            currentMarker = L.circleMarker(e.latlng, {
+                radius: 8,
+                fillColor: '#3388ff',
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(targetMap).bindPopup("You are here").openPopup();
+
+            // Blue radius accuracy bubble
+            currentCircle = L.circle(e.latlng, radius, {
+                color: '#3388ff',
+                fillColor: '#3388ff',
+                fillOpacity: 0.15,
+                weight: 1
+            }).addTo(targetMap);
+        });
+
+        targetMap.on('locationerror', function(e) {
+            console.log("GPS Location Error: " + e.message);
+        });
+    } else {
+        console.log("Leaflet Map instance not found on page.");
+    }
+});
