@@ -403,3 +403,29 @@
         </script>        
     </body>
 </html>
+// Automatically track the mobile phone's GPS position in real-time
+map.locate({setView: true, watch: true, maxZoom: 16});
+
+function onLocationFound(e) {
+    var radius = e.accuracy / 2;
+
+    // Clear old tracking markers so the map stays clean
+    if (window.currentLocationMarker) {
+        map.removeLayer(window.currentLocationMarker);
+        map.removeLayer(window.currentLocationCircle);
+    }
+
+    // Add a marker and a blue accuracy circle at your current location
+    window.currentLocationMarker = L.marker(e.latlng).addTo(map)
+        .bindPopup("You are within " + radius.toFixed(0) + " meters of this point").openPopup();
+    
+    window.currentLocationCircle = L.circle(e.latlng, radius).addTo(map);
+}
+
+map.on('locationfound', onLocationFound);
+
+function onLocationError(e) {
+    alert("GPS Access Denied: " + e.message);
+}
+
+map.on('locationerror', onLocationError);
